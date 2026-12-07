@@ -116,7 +116,7 @@ export async function GET() {
   await sql`
     INSERT INTO di_config (key, value) VALUES
       ('wip_cap_per_owner', '5'),
-      ('team_emails', '["cblain@singlethrow.com","dward@singlethrow.com","submissions@singlethrow.com"]'),
+      ('team_emails', '["cblain@singlethrow.com","dward@singlethrow.com","ssmith@singlethrow.com","submissions@singlethrow.com"]'),
       ('size_presets', '{"Small":{"design":1,"build":1,"qa":1,"approval":1,"deploy":0.5},"Medium":{"design":2,"build":3,"qa":2,"approval":1,"deploy":1},"Large":{"design":3,"build":6,"qa":3,"approval":2,"deploy":1}}')
     ON CONFLICT (key) DO NOTHING
   `
