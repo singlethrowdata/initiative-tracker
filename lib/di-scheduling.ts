@@ -32,17 +32,17 @@ export const DEFAULT_SIZE_PRESETS: Record<string, SizePreset> = {
 
 export const TIER_VALUES = ['1 - Production', '2 - Build', '3 - Explore']
 export const TYPE_VALUES = ['Tool', 'Pipeline', 'SOP', 'Automation', 'Research', 'Infrastructure', 'Other']
-export const ARCHITECT_VALUES = ['Charles Blain', 'Darian Ward', 'TBD', 'Other']
-export const OWNER_VALUES = ['Charles Blain', 'Darian Ward', 'Both', 'TBD', 'Other']
+export const ARCHITECT_VALUES = ['Charles Blain', 'Darian Ward', 'Savoi Smith', 'TBD', 'Other']
+export const OWNER_VALUES = ['Charles Blain', 'Darian Ward', 'Savoi Smith', 'Both', 'TBD', 'Other']
 
 export const BLOCKER_CATEGORIES = ['internal_capacity', 'pm_scheduling', 'client_external', 'other'] as const
 export type BlockerCategory = typeof BLOCKER_CATEGORIES[number]
 
 // ADR-0002/ADR-0005: the people whose sign-in grants create/edit control.
-// cblain@/dward@ are the two D+I builders; submissions@ is the shared STM
+// cblain@/dward@/ssmith@ are the three D+I team members; submissions@ is the shared STM
 // admin identity, granted permanently (ADR-0005), not per-testing-session.
 // Seeded into di_config.team_emails so it's editable without a redeploy.
-export const DEFAULT_TEAM_EMAILS = ['cblain@singlethrow.com', 'dward@singlethrow.com', 'submissions@singlethrow.com']
+export const DEFAULT_TEAM_EMAILS = ['cblain@singlethrow.com', 'dward@singlethrow.com', 'ssmith@singlethrow.com', 'submissions@singlethrow.com']
 
 // The fixed 5-leg build pipeline, in order. 'Awaiting Approval' sits between QA and
 // Deploy but — per ADR-0006 — doesn't draw down a WIP slot.
