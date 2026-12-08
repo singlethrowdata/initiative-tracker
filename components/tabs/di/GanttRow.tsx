@@ -28,17 +28,20 @@ function initials(name: string): string {
 interface Props {
   initiative: DiInitiative
   isDiTeam: boolean
+  expanded: boolean
+  onToggle: () => void
   onEdit: () => void
   onChangeStage: () => void
 }
 
 /** One row of the Active Gantt. No drag-handle here — reordering is only defined
  * for the Queued backlog list (lexicon.md "Queue Order"); Active rows have no
- * specified drag behavior in the approved mockup, so it's omitted. Current
- * stage, full stage history, and full notes render inline below the timeline
- * (HistoryList/NotesThread) rather than behind History/Notes buttons — those
- * stay modal-only for the Queued/Completed lists, which have no timeline. */
-export default function GanttRow({ initiative, isDiTeam, onEdit, onChangeStage }: Props) {
+ * specified drag behavior in the approved mockup, so it's omitted. Rows are
+ * collapsed by default to the overview (name, owner, stage bar, variance); the
+ * chevron expands the summary, full stage history (HistoryList), notes
+ * (NotesThread) and DI-team actions inline. History/Notes stay modal-only for
+ * the Queued/Completed lists, which have no timeline. */
+export default function GanttRow({ initiative, isDiTeam, expanded, onToggle, onEdit, onChangeStage }: Props) {
   const [addingNote, setAddingNote] = useState(false)
   const open = initiative.history.find(h => !h.exited_at)
   const varianceWeeks = initiative.variance_weeks
@@ -58,12 +61,22 @@ export default function GanttRow({ initiative, isDiTeam, onEdit, onChangeStage }
 
   return (
     <div
-      className="gantt-row"
+      className={`gantt-row${expanded ? '' : ' collapsed'}`}
       style={isDiTeam ? { cursor: 'pointer' } : undefined}
       onClick={isDiTeam ? onEdit : undefined}
     >
       <div className="gantt-meta">
         <div className="gantt-name-line">
+          <button
+            type="button"
+            className={`gantt-toggle${expanded ? ' open' : ''}`}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Collapse details' : 'Expand details'}
+            title={expanded ? 'Hide history & notes' : 'Show history & notes'}
+            onClick={e => { e.stopPropagation(); onToggle() }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+          </button>
           <span className="gantt-name">{initiative.project_name}</span>
           <span className="size-badge">{SIZE_LETTER[initiative.size_preset] ?? initiative.size_preset}</span>
           {initiative.status === 'Blocked' && <span className="state-tag blocked">&#9208; blocked</span>}
@@ -100,7 +113,7 @@ export default function GanttRow({ initiative, isDiTeam, onEdit, onChangeStage }
         {initiative.status === 'Paused' && initiative.status_note && (
           <p className="waiting-note">note: <b>{initiative.status_note}</b></p>
         )}
-        {isDiTeam && (
+        {isDiTeam && expanded && (
           <div className="gantt-actions">
             <button className="btn btn-outline btn-xs" type="button" onClick={e => { e.stopPropagation(); onEdit() }}>
               Edit details
@@ -115,16 +128,20 @@ export default function GanttRow({ initiative, isDiTeam, onEdit, onChangeStage }
         )}
       </div>
       <div className="gantt-timeline">
-        {initiative.description && <p className="gantt-summary">{initiative.description}</p>}
+        {expanded && initiative.description && <p className="gantt-summary">{initiative.description}</p>}
         <StageBar initiative={initiative} />
-        <div className="gantt-detail" onClick={e => e.stopPropagation()}>
-          <span className="modal-label">Stage History</span>
-          <HistoryList initiative={initiative} />
-        </div>
-        <div className="gantt-detail" onClick={e => e.stopPropagation()}>
-          <span className="modal-label">Notes</span>
-          <NotesThread initiative={initiative} isDiTeam={isDiTeam} composing={addingNote} onCloseCompose={() => setAddingNote(false)} />
-        </div>
+        {expanded && (
+          <>
+            <div className="gantt-detail" onClick={e => e.stopPropagation()}>
+              <span className="modal-label">Stage History</span>
+              <HistoryList initiative={initiative} />
+            </div>
+            <div className="gantt-detail" onClick={e => e.stopPropagation()}>
+              <span className="modal-label">Notes</span>
+              <NotesThread initiative={initiative} isDiTeam={isDiTeam} composing={addingNote} onCloseCompose={() => setAddingNote(false)} />
+            </div>
+          </>
+        )}
       </div>
       <div className={`variance ${varianceClass}`}>{varianceLabel}</div>
     </div>

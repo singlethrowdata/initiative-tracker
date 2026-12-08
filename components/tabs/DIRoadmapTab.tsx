@@ -40,6 +40,7 @@ export default function DIRoadmapTab() {
   const [dragId, setDragId] = useState<string | null>(null)
   const [queueOrder, setQueueOrder] = useState<string[]>([])
   const [completedExpanded, setCompletedExpanded] = useState(false)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
 
   const load = useCallback(async () => {
     const res = await fetch('/api/di-initiatives')
@@ -106,6 +107,20 @@ export default function DIRoadmapTab() {
     setDragId(null)
   }
 
+  const allExpanded = activeRows.length > 0 && activeRows.every(r => expandedIds.has(r.id))
+
+  function toggleExpanded(id: string) {
+    setExpandedIds(prev => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
+
+  function toggleAll() {
+    setExpandedIds(allExpanded ? new Set() : new Set(activeRows.map(r => r.id)))
+  }
+
   if (loading) {
     return <div className="loading"><div className="spinner" /><div>Loading&hellip;</div></div>
   }
@@ -124,11 +139,16 @@ export default function DIRoadmapTab() {
 
         <div className="section-h">
           <h2>Active</h2>
-          {isDiTeam && (
-            <div className="section-actions">
+          <div className="section-actions">
+            {activeRows.length > 0 && (
+              <button className="btn" type="button" onClick={toggleAll}>
+                {allExpanded ? 'Collapse all' : 'Expand all'}
+              </button>
+            )}
+            {isDiTeam && (
               <button className="btn btn-grad" type="button" onClick={() => setShowCreate(true)}>+ Add project</button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="gantt-wrap">
@@ -142,7 +162,15 @@ export default function DIRoadmapTab() {
               <div className="empty"><p>No active projects.</p></div>
             ) : (
               activeRows.map(row => (
-                <GanttRow key={row.id} initiative={row} isDiTeam={isDiTeam} onEdit={() => setEditTarget(row)} onChangeStage={() => setStageTarget(row)} />
+                <GanttRow
+                  key={row.id}
+                  initiative={row}
+                  isDiTeam={isDiTeam}
+                  expanded={expandedIds.has(row.id)}
+                  onToggle={() => toggleExpanded(row.id)}
+                  onEdit={() => setEditTarget(row)}
+                  onChangeStage={() => setStageTarget(row)}
+                />
               ))
             )}
           </div>
