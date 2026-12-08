@@ -61,13 +61,13 @@ export const IN_FLIGHT_STATUSES: string[] = ['Design', 'Build', 'QA', 'Deploy']
 // time" — a per-person limit, not a shared team-wide one. Grouped by Owner, per
 // lexicon.md's "Owner is currently building it" — not Architect, who designed/
 // spec'd the project but isn't necessarily who's occupying the build slot).
-// QA, Awaiting Approval, Blocked, and Paused are still real calendar time for the
-// project (they still show on the Gantt and still count for target-date math
-// above) but don't tie up a person's active build bandwidth, so they don't draw
-// down the WIP cap. This same set is also what the per-owner queue-ETA simulation
-// (ADR-0007) treats as "occupying a slot" — QA/Approval never gate when the next
-// queued item can start.
-export const WIP_CAP_STATUSES: string[] = ['Design', 'Build', 'Deploy']
+// QA, Awaiting Approval, Deploy, Blocked, and Paused are still real calendar time
+// for the project (they still show on the Gantt and still count for target-date
+// math above) but don't tie up a person's active build bandwidth, so they don't
+// draw down the WIP cap (Deploy added by ADR-0008). This same set is also what the
+// per-owner queue-ETA simulation (ADR-0007) treats as "occupying a slot" —
+// QA/Approval/Deploy never gate when the next queued item can start.
+export const WIP_CAP_STATUSES: string[] = ['Design', 'Build']
 
 // Default per-owner WIP cap — config-driven via di_config.wip_cap_per_owner, not
 // hardcoded (ADR-0006).
@@ -146,12 +146,12 @@ function rawStageWeeks(row: DiInitiativeRow, stage: string): number {
 
 export const bufferedStageWeeks = (row: DiInitiativeRow, stage: string): number => rawStageWeeks(row, stage) * ESTIMATE_BUFFER
 
-/** Buffered Design+Build+Deploy only — the weeks that actually occupy a WIP slot
- * (ADR-0006/0007). Excludes QA and Awaiting Approval: neither draws build bandwidth,
- * so neither gates capacity, effort scoring, or queue-ETA math — they still count as
- * real calendar time in calcPhaseTargets/the Gantt bar, just not here. */
+/** Buffered Design+Build only — the weeks that actually occupy a WIP slot
+ * (ADR-0006/0007/0008). Excludes QA, Awaiting Approval and Deploy: none draws build
+ * bandwidth, so none gates capacity, effort scoring, or queue-ETA math — they still
+ * count as real calendar time in calcPhaseTargets/the Gantt bar, just not here. */
 export const fullInFlightWeeks = (row: DiInitiativeRow): number =>
-  bufferedStageWeeks(row, 'Design') + bufferedStageWeeks(row, 'Build') + bufferedStageWeeks(row, 'Deploy')
+  bufferedStageWeeks(row, 'Design') + bufferedStageWeeks(row, 'Build')
 
 /** RICE Score = R * I * (C/100) / E, guarded against divide-by-zero. E excludes
  * QA and approval_wks deliberately — neither consumes the team's working hours
@@ -195,7 +195,7 @@ function stageEntryElapsedWeeks(history: HistoryEntry[], stage: string): number 
   return totalMs / (7 * 86_400_000)
 }
 
-/** Buffered WIP-only weeks (Design/Build/Deploy) still ahead of this row before its
+/** Buffered WIP-only weeks (Design/Build) still ahead of this row before its
  * current owner-slot frees — the per-owner queue simulation's building block
  * (ADR-0007). 0 for anything not currently occupying a WIP_CAP_STATUSES stage; a
  * not-yet-started queued row's own full duration is `fullInFlightWeeks`, not this. */
@@ -293,13 +293,13 @@ function buildOwnerSlotSim(inFlightRemainingWeeks: number[], wipCap: number): Ow
   }
 }
 
-/** ADR-0006/0007: capacity is per-owner concurrent WIP slots (`wipCapPerOwner` each),
+/** ADR-0006/0007/0008: capacity is per-owner concurrent WIP slots (`wipCapPerOwner` each),
  * not one shared serial budget — the team works multiple projects at once across
- * both owners, and QA/Awaiting Approval never occupy a slot (`WIP_CAP_STATUSES`).
+ * both owners, and QA/Awaiting Approval/Deploy never occupy a slot (`WIP_CAP_STATUSES`).
  * `drawByOwner` is the live "N / cap" count per owner. `finishes_in_weeks` (queued
  * rows) and `nextOpening` (a hypothetical new project) both come from simulating
  * each owner's slot timeline forward: in-flight work frees slots as it finishes its
- * remaining Design/Build/Deploy time; queued items claim openings in priority order
+ * remaining Design/Build time; queued items claim openings in priority order
  * (then `queue_position`) — a High-priority item jumps ahead of a same-owner
  * Medium/Low item regardless of drag order, which is the concrete meaning of
  * "priority can escalate" here; and each claim books a slot, cascading the
@@ -378,7 +378,7 @@ export function computeCapacityView(
     for (const r of list) {
       const wipWeeks = fullInFlightWeeks(r)
       const startsInWeeks = sim.claim(wipWeeks)
-      const calendarWeeks = wipWeeks + bufferedStageWeeks(r, 'QA') + bufferedStageWeeks(r, 'Awaiting Approval')
+      const calendarWeeks = wipWeeks + bufferedStageWeeks(r, 'QA') + bufferedStageWeeks(r, 'Awaiting Approval') + bufferedStageWeeks(r, 'Deploy')
       perItem.set(r.id, {
         in_flight: false,
         target_date: null,
@@ -394,8 +394,8 @@ export function computeCapacityView(
     perItem,
     nextOpening: (preset: SizePreset) => {
       const startsInWeeks = sims.size > 0 ? Math.min(...[...sims.values()].map(s => s.peek())) : 0
-      const wipWeeks = (preset.design + preset.build + preset.deploy) * ESTIMATE_BUFFER
-      const calendarWeeks = wipWeeks + (preset.qa + preset.approval) * ESTIMATE_BUFFER
+      const wipWeeks = (preset.design + preset.build) * ESTIMATE_BUFFER
+      const calendarWeeks = wipWeeks + (preset.qa + preset.approval + preset.deploy) * ESTIMATE_BUFFER
       return { finishesInWeeks: round1(startsInWeeks + calendarWeeks) }
     },
   }

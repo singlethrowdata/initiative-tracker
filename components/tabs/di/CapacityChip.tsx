@@ -6,7 +6,7 @@ interface Props {
 }
 
 /** ADR-0004, corrected by ADR-0006: the team's real constraint is "N projects in
- * Design/Build/Deploy at once per owner" (lexicon.md: Owner is currently building
+ * Design/Build at once per owner" (lexicon.md: Owner is currently building
  * it), not a shared team-wide count — Charles and Darian each have their own
  * bandwidth, so one person being at cap doesn't mean the team is. One chip per
  * owner who currently has work in flight. */
